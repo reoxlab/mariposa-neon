@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+.venv/
+graphify-out/
+video/tmp*/
+codex-mariposa.log
+launch.out
