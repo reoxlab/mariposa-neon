@@ -5,9 +5,10 @@ import subprocess
 from math import dist, e
 
 import pytest
+from PIL import ImageChops, ImageDraw
 
 from butterfly import N, S, VUELTA, lleva_radio, muestras, punto, radio, tono
-from render import VIDEO, medidas
+from render import ANCHO, ALTO, FPS, RAIZ, VIDEO, base, cuadros, medidas
 
 
 def test_cierre():
@@ -34,6 +35,7 @@ def test_pasos_y_envergadura():
     puntos = muestras()
     datos = medidas(puntos)
     assert N == len(puntos)-1 == 1400
+    assert len((RAIZ / "butterfly.py").read_text(encoding="utf-8").splitlines()) == 55
     for eje, limite in enumerate((datos["x"], datos["y"])):
         distancias = [abs(p[eje])/S for p in puntos]
         assert all(d <= limite for d in distancias)
@@ -67,3 +69,46 @@ def test_video():
     assert video["codec_name"] == "h264"
     assert audio["codec_name"] == "aac"
     assert float(audio["duration"]) == 45.0
+
+
+def test_leyendas_del_video(monkeypatch):
+    """Comprueba los textos de dibujo y compara el pie de los 1350 cuadros.
+
+    monkeypatch registra las llamadas de texto de Pillow sin sustituir su
+    dibujo. El pie se compara en píxeles RGB con el fondo y su crédito.
+    """
+    textos = []
+    dibujar_texto = ImageDraw.ImageDraw.text
+
+    def registrar_texto(lienzo, posicion, texto, *args, **kwargs):
+        """Registra texto en posición en píxeles y devuelve el resultado de Pillow.
+
+        lienzo es el objeto de dibujo. args y kwargs conservan las opciones
+        originales de fuente, anclaje y color.
+        """
+        textos.append(texto)
+        return dibujar_texto(lienzo, posicion, texto, *args, **kwargs)
+
+    fondo = base().convert("RGB")
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", registrar_texto)
+    eliminados = (
+        "Anees", "30 líneas", "El editor muestra", "Ala superior", "Ala inferior",
+        "Lóbulo central", "θ ∈", "Curva cerrada", "Distancia entre extremos",
+        "Simetría", "Envergadura", "55 líneas",
+    )
+    inicio_pie = {0: 1584, 12 * FPS: 1604, 29 * FPS: 1420, 36 * FPS: 1180, 42 * FPS: 1358}
+    total = 0
+    for f, imagen in enumerate(cuadros()):
+        segundo = f / FPS
+        if f in inicio_pie:
+            pie = (0, inicio_pie[f], ANCHO, ALTO)
+            pie_esperado = fondo.crop(pie)
+        assert not any(fragmento in texto for texto in textos for fragmento in eliminados), segundo
+        if f == 0:
+            assert "Simulado con Python" in textos
+        if 29 <= segundo < 36:
+            assert not any(texto in {"1", "2", "3", "4", "5"} for texto in textos), segundo
+        assert ImageChops.difference(imagen.crop(pie), pie_esperado).getbbox() is None, segundo
+        textos.clear()
+        total += 1
+    assert total == 1350

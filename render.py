@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from butterfly import N, S, Tortuga, VUELTA, muestras, radio
 
 RAIZ = Path(__file__).resolve().parent
-VIDEO = RAIZ / "video/mariposa-neon-9x16.mp4"
+VIDEO = RAIZ / "video/mariposa-neon-9x16-v101.mp4"
 ANCHO, ALTO, FPS, DURACION = 1080, 1920, 30, 45
 ORO = "#f7ca77"
 BLANCO = "#f1ede8"
@@ -72,18 +72,6 @@ def base():
     return imagen
 
 
-def formato(valor, decimales=3):
-    """Devuelve valor con decimales fijos y coma como separador decimal."""
-    return f"{valor:.{decimales}f}".replace(".", ",")
-
-
-def residuo(valor):
-    """Expresa un residuo en notación científica con exponente en superíndice."""
-    mantisa, exponente = f"{valor:.2e}".split("e")
-    elevado = str(int(exponente)).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
-    return f"{mantisa.replace('.', ',')} × 10{elevado}"
-
-
 def encabezado(imagen, titulo, subtitulo):
     """Escribe título y subtítulo centrados sobre imagen. Devuelve None."""
     lienzo = ImageDraw.Draw(imagen)
@@ -103,8 +91,6 @@ def panel_codigo(fondo, codigo):
     lienzo.rounded_rectangle((43, 480, 1037, 1583), 24, "#0e1019", "#3b3748", 2)
     lienzo.line((44, 552, 1036, 552), fill="#3b3748", width=2)
     lienzo.text((72, 517), "butterfly.py", font=fuente(29, "SansMono-Bold"), fill=BLANCO, anchor="lm")
-    lienzo.text((72, 1643), "Muhammad Anees · el pie dice «30 líneas»", font=fuente(28), fill=GRIS, anchor="lm")
-    lienzo.text((72, 1693), "El editor muestra 31, incluidas 6 en blanco", font=fuente(28), fill=GRIS, anchor="lm")
     lineas = codigo.splitlines()
     tipo = fuente(23, "SansMono")
     while any(tipo.getlength(linea) > 899 for linea in lineas):
@@ -144,52 +130,23 @@ def panel_trazo(fondo):
     return imagen
 
 
-def anotar(imagen, pixeles, segundo):
-    """Marca el intervalo seleccionado por segundo y los cinco hitos.
+def resaltar_ala(imagen, pixeles, segundo):
+    """Resalta en imagen los tramos del ala activa. Devuelve None.
 
-    pixeles es la malla proyectada. Los límites de cada intervalo se
-    indican como múltiplos de π y corresponden a las muestras resaltadas.
-    Devuelve None.
+    pixeles contiene la malla proyectada en píxeles. segundo es el
+    tiempo del vídeo entre 29 s y 36 s. Cada tramo incluye sus extremos.
     """
     regiones = (
-        ("Ala superior derecha", ((0, 50),), 28),
-        ("Ala superior izquierda", ((1350, 1400),), 1372),
-        ("Ala inferior derecha", ((70, 103),), 87),
-        ("Ala inferior izquierda", ((1297, 1330),), 1313),
-        ("Lóbulo central", ((567, 600), (800, 833)), 583),
+        ((0, 50),),
+        ((1350, 1400),),
+        ((70, 103),),
+        ((1297, 1330),),
+        ((567, 600), (800, 833)),
     )
     activo = min(int((segundo-29) / 1.4), 4)
-    nombre, intervalos, _ = regiones[activo]
     lienzo = ImageDraw.Draw(imagen)
-    for a, b in intervalos:
+    for a, b in regiones[activo]:
         lienzo.line(pixeles[a:b+1], fill=BLANCO, width=5)
-    for i, (_, _, j) in enumerate(regiones):
-        x, y = pixeles[j]
-        color = ORO if i == activo else BLANCO
-        lienzo.ellipse((x-17, y-17, x+17, y+17), fill="#0d0c13", outline=color, width=2)
-        lienzo.text((x, y), str(i+1), font=fuente(19, "Sans-Bold"), fill=color, anchor="mm")
-    limites = " ∪ ".join(f"[{formato(12*a/N)}π, {formato(12*b/N)}π]" for a, b in intervalos)
-    lienzo.text((540, 1480), f"{activo+1}  {nombre}", font=fuente(46, "Sans-Bold"), fill=ORO, anchor="mm")
-    lienzo.text((540, 1550), f"θ ∈ {limites}", font=fuente(31), fill=BLANCO, anchor="mm")
-
-
-def veredicto(imagen, datos, lineas):
-    """Escribe el resultado de datos y el conteo de líneas. Devuelve None."""
-    lienzo = ImageDraw.Draw(imagen)
-    lienzo.rounded_rectangle((55, 1180, 1025, 1725), 25, "#11101a", "#504055", 2)
-    filas = (
-        ("Curva cerrada", f"Distancia entre extremos de {residuo(datos['cierre'])} S"),
-        ("Simetría respecto al eje y", f"Residuo máximo de {residuo(datos['simetria'])} S"),
-        ("Envergadura desde el eje", f"máx |x| = {formato(datos['x'])} S    máx |y| = {formato(datos['y'])} S"),
-    )
-    for i, (titulo, detalle) in enumerate(filas):
-        y = 1210 + 136*i
-        lienzo.text((86, y), titulo, font=fuente(35, "Sans-Bold"), fill=ORO)
-        lienzo.text((86, y+49), detalle, font=fuente(30), fill=BLANCO)
-    radios = f"r(0) = {formato(datos['r0'], 6)}    r(12π) = {formato(datos['rf'], 6)}"
-    lienzo.text((86, 1315), radios, font=fuente(24), fill=GRIS)
-    lienzo.line((86, 1615, 994, 1615), fill="#504055", width=2)
-    lienzo.text((86, 1650), f"butterfly.py · {lineas} líneas", font=fuente(33), fill=BLANCO)
 
 
 def onda(lienzo):
@@ -289,15 +246,15 @@ def cuadros():
                 if i:
                     lienzo.rounded_rectangle((170, 1595, 170+740*i/N, 1603), 4, ORO)
             elif segundo < 36:
-                anotar(imagen, pixeles, segundo)
+                resaltar_ala(imagen, pixeles, segundo)
             else:
                 if resultado is None:
                     resultado = trazo.copy()
                     recorte = ultimo.crop((63, 526, 1017, 1340))
                     reducido = recorte.resize((756, 645), Image.Resampling.LANCZOS)
-                    ImageDraw.Draw(resultado).rectangle((0, 550, ANCHO, 1420), fill="#030306")
+                    ImageDraw.Draw(resultado).rectangle((0, 550, ANCHO, 1179), fill="#030306")
+                    resultado.paste(fondo.crop((0, 1180, ANCHO, 1421)), (0, 1180))
                     resultado.paste(reducido, (162, 527))
-                    veredicto(resultado, datos, len(codigo.splitlines()))
                     resultado = resultado.convert("RGB")
                 yield resultado
                 continue

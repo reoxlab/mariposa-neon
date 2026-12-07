@@ -14,7 +14,9 @@ graphify extract . --code-only
 graphify cluster-only . --no-label
 ```
 
-El archivo se genera en `video/mariposa-neon-9x16.mp4`. El render lee el archivo `butterfly.py` para dibujar el panel de código y contar sus líneas. El logo v2 se carga de `assets/logo-v2.png`.
+El archivo se genera en `video/mariposa-neon-9x16-v101.mp4`. El render lee el archivo `butterfly.py` para dibujar el panel de código completo. El logo v2 se carga de `assets/logo-v2.png`.
+
+Se comprueba que la curva cierra con una distancia entre extremos menor o igual que 10⁻⁹ unidades de dibujo y que es simétrica respecto al eje y con la misma tolerancia absoluta. Se comprueban también los máximos de |x| y |y|, expresadas como múltiplos de S, y las 55 líneas de `butterfly.py`.
 
 ## Música
 
