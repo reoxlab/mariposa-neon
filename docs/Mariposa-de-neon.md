@@ -1,8 +1,6 @@
----
 tags:
   - reox-lab
   - simulacion
----
 
 # Mariposa de neón (v1.1.1)
 

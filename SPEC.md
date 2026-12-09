@@ -21,7 +21,7 @@ AAC):
 - Conforme: logo v2 circuito dorado SÍ visible en cabecera junto a
   «REOX LAB» desde t=0; fórmula visible; contador i/1400 en vivo;
   sin leyenda de crédito al autor original (la v1.0.1 ya quitó
-  «Muhammad Anees» y «30 líneas»); música sintetizada propia CC0.
+  y «30 líneas»); música sintetizada propia CC0.
 Los números medidos y la matemática de Temple Fay NO cambian. El
 texto de publicación se conserva tal cual (sin #cfd: no es vídeo
 de fluidos; sin leyenda de crédito al autor original).
@@ -70,7 +70,7 @@ buscar el gráfico del logo v2 circuito dorado en el repo o en
   CC0 propia, sin voz genérica, sin narración).
 - Español en pantalla, coma decimal, **una cifra por plano**.
 - Sin leyenda de crédito al autor original en el vídeo ni en el
-  texto (tampoco «Muhammad Anees», «30 líneas», «31 líneas» ni
+  texto (tampoco , «30 líneas», «31 líneas» ni
   «55 líneas»).
 - Tests en verde (pytest del proyecto).
 - Commit en `dev` + push a `origin/dev`. Informe con HEAD, tests,
